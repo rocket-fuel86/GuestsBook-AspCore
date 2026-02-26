@@ -1,0 +1,38 @@
+﻿@model List<Message>
+
+@{
+    ViewData["Title"] = "Home Page";
+}
+
+@if (!ViewBag.IsAuth)
+{
+    <h2 class="text-center">Login or Register to to add messages</h2>
+}
+else
+{
+    <form asp-action="AddMessage" method="post">
+        <textarea class="form-control" name="text" rows="4" cols="50"></textarea><br />
+        <button class="btn btn-primary" type="submit">Add message</button>
+    </form>
+    <a class="btn btn-primary" asp-action="Logout">Logout</a>
+}
+
+@foreach (var msg in Model)
+{
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">
+                <i class="bi bi-person"></i> @msg.User.Login
+            </span>
+            <small class="text-muted">
+                @msg.DateTime.ToString("dd.MM.yyyy HH:mm")
+            </small>
+        </div>
+
+        <div class="card-body">
+            <p class="card-text mb-0">
+                @msg.Text
+            </p>
+        </div>
+    </div>
+}
