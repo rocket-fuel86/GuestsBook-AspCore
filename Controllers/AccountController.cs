@@ -1,5 +1,6 @@
 ﻿using HW4.Contexts;
 using HW4.Models;
+using HW4.Services;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Cryptography;
 using System.Text;
@@ -8,18 +9,14 @@ namespace HW4.Controllers
 {
     public class AccountController : Controller
     {
-        private readonly AppDbContext _context;
+        private readonly IUserService _userService;
 
-        public AccountController(AppDbContext context)
+        public AccountController(IUserService userService)
         {
-            _context = context;
+            _userService = userService;
         }
 
-        public IActionResult Guest()
-        {
-            HttpContext.Session.Clear();
-            return RedirectToAction("Index", "Home");
-        }
+        [HttpGet]
         public ActionResult Login()
         {
             return View();
@@ -27,50 +24,24 @@ namespace HW4.Controllers
 
         [HttpPost] 
         [ValidateAntiForgeryToken]
-        public IActionResult Login(LoginModel logon)
+        public IActionResult Login(LoginModel model)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var user = _userService.Authenticate(model.Login, model.Password);
+
+            if (user == null)
             {
-                if (_context.Users.ToList().Count == 0)
-                {
-                    ModelState.AddModelError("", "Невірний логін або пароль!");
-                    return View(logon);
-                }
-
-                var users = _context.Users.Where(a => a.Login == logon.Login);
-                if (users.ToList().Count == 0)
-                {
-                    ModelState.AddModelError("", "Невірний логін або пароль!");
-                    return View(logon);
-                }
-
-                var user = users.First(); 
-                string? salt = user.Salt;
-
-                byte[] password = Encoding.Unicode.GetBytes(salt + logon.Password);
-
-                var md5 = MD5.Create();
-
-                byte[] byteHash = md5.ComputeHash(password);
-
-                var hash = new StringBuilder(byteHash.Length); // будівельник для hex-рядка хешу
-                for (int i = 0; i < byteHash.Length; i++) // цикл по всіх байтах хешу
-                    hash.Append(string.Format("{0:X2}", byteHash[i])); // додаємо двозначне hex-подання
-
-                if (user.PasswordHash != hash.ToString()) // порівняння збереженого хешу з обчисленим
-                {
-                    ModelState.AddModelError("", "Невірний логін або пароль!"); // повідомлення про помилку
-                    return View(logon);
-                }
-
-                HttpContext.Session.SetInt32("UserId", user.Id);
-                HttpContext.Session.SetString("FirstName", user.FirstName);
-                HttpContext.Session.SetString("LastName", user.LastName);
-                return RedirectToAction("Index", "Home");
+                ModelState.AddModelError("", "Невірний логін або пароль");
+                return View(model);
             }
-            return View(logon);
+
+            HttpContext.Session.SetInt32("UserId", user.Id);
+            return RedirectToAction("Index", "Home");
         }
 
+        [HttpGet]
         public IActionResult Register()
         {
             return View();
@@ -78,44 +49,20 @@ namespace HW4.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Register(RegisterModel reg)
+        public IActionResult Register(RegisterModel model)
         {
-            if (ModelState.IsValid)
-            {
-                var user = new User()
-                {
-                    FirstName = reg.FirstName,
-                    LastName = reg.LastName,
-                    Login = reg.Login
-                };
+            if (!ModelState.IsValid)
+                return View(model);
 
-                byte[] saltbuf = new byte[16];
-                var r = RandomNumberGenerator.Create(); 
-                r.GetBytes(saltbuf);
+            _userService.Register(model);
 
-                var sb = new StringBuilder(16); 
-                for (int i = 0; i < 16; i++)
-                    sb.Append(string.Format("{0:X2}", saltbuf[i]));
+            return RedirectToAction("Login"); 
+        }
 
-                var salt = sb.ToString();
-
-                byte[] password = Encoding.Unicode.GetBytes(salt + reg.Password);
-
-                var md5 = MD5.Create();
-
-                byte[] byteHash = md5.ComputeHash(password);
-
-                var hash = new StringBuilder(byteHash.Length);
-                for (int i = 0; i < byteHash.Length; i++)
-                    hash.Append(string.Format("{0:X2}", byteHash[i])); 
-
-                user.PasswordHash = hash.ToString();
-                user.Salt = salt;
-                _context.Users.Add(user);
-                _context.SaveChanges();
-                return RedirectToAction("Login"); 
-            }
-            return View(reg);
+        public IActionResult Guest()
+        {
+            HttpContext.Session.Clear();
+            return RedirectToAction("Index", "Home");
         }
     }
 }

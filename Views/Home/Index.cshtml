@@ -10,11 +10,13 @@
 }
 else
 {
-    <form asp-action="AddMessage" method="post">
+    <form asp-action="AddMessage" method="post" class="d-flex flex-column gap-2 mb-3">
         <textarea class="form-control" name="text" rows="4" cols="50"></textarea><br />
-        <button class="btn btn-primary" type="submit">Add message</button>
+        <div>
+            <button class="btn btn-primary" type="submit">Add message</button>
+            <a class="btn btn-danger" asp-action="Logout">Logout</a>
+        </div>
     </form>
-    <a class="btn btn-primary" asp-action="Logout">Logout</a>
 }
 
 @foreach (var msg in Model)

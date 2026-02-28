@@ -1,5 +1,6 @@
 using HW4.Contexts;
 using Microsoft.EntityFrameworkCore;
+using HW4.Extensions;
 
 namespace HW4
 {
@@ -15,6 +16,8 @@ namespace HW4
             string? connection = builder.Configuration.GetConnectionString("DefaultConnection");
 
             builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connection));
+
+            builder.Services.AddApplicationServices();
 
             builder.Services.AddControllersWithViews();
 

@@ -1,5 +1,6 @@
 using HW4.Contexts;
 using HW4.Models;
+using HW4.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
@@ -8,38 +9,32 @@ namespace HW4.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly AppDbContext _context;
+        private readonly IMessageService _messageService;
 
-        public HomeController(AppDbContext context)
+        public HomeController(IMessageService messageService)
         {
-            _context = context;
+            _messageService = messageService;
         }
 
+        [HttpGet]
         public IActionResult Index()
         {
-            var messages = _context.Messages
-                .Include(m => m.User)
-                .OrderByDescending(m => m.DateTime)
-                .ToList();
-
             ViewBag.IsAuth = HttpContext.Session.GetInt32("UserId") != null;
-            return View(messages);
+            return View(_messageService.GetMessages());
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult AddMessage(string text)
         {
             var userId = HttpContext.Session.GetInt32("UserId");
             if (userId == null) return RedirectToAction("Login", "Account");
 
-            _context.Messages.Add(new Message
+            if (!string.IsNullOrWhiteSpace(text))
             {
-                UserId = userId.Value,
-                Text = text,
-                DateTime = DateTime.Now
-            });
+                _messageService.AddMessage(userId.Value, text);
+            }
 
-            _context.SaveChanges();
             return RedirectToAction("Index");
         }
 
