@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="hw4.client/hw4.client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="HW4.Server/HW4.Server.csproj" />
+</Solution>
