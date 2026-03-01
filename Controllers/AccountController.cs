@@ -1,6 +1,6 @@
 ﻿using HW4.Contexts;
 using HW4.Models;
-using HW4.Services;
+using HW4.Repositories;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Cryptography;
 using System.Text;
@@ -9,31 +9,41 @@ namespace HW4.Controllers
 {
     public class AccountController : Controller
     {
-        private readonly IUserService _userService;
+        private readonly IUserRepository _repository;
 
-        public AccountController(IUserService userService)
-        {
-            _userService = userService;
-        }
+        public AccountController(IUserRepository repository) => _repository = repository;
 
         [HttpGet]
-        public ActionResult Login()
+        public async Task<IActionResult> Login()
         {
-            return View();
+            if ((await _repository.GetAllUsers()).Count == 0)
+                return RedirectToAction("Register", "Account");
+
+            return View(nameof(Login));
         }
 
         [HttpPost] 
         [ValidateAntiForgeryToken]
-        public IActionResult Login(LoginModel model)
+        public async Task<IActionResult> Login(LoginModel model)
         {
+            if ((await _repository.GetAllUsers()).Count == 0)
+                return RedirectToAction("Register", "Account");
             if (!ModelState.IsValid)
                 return View(model);
 
-            var user = _userService.Authenticate(model.Login, model.Password);
+            var users = _repository.GetUsersByLogin(model);
 
-            if (user == null)
+            if (!users.Any())
             {
-                ModelState.AddModelError("", "Невірний логін або пароль");
+                ModelState.AddModelError("", "Incorect password or login");
+                return View(model);
+            }
+
+            var user = users.First();
+
+            if (await _repository.IsPasswordCorrect(user, model))
+            {
+                ModelState.AddModelError("", "Incorrect login or password!");
                 return View(model);
             }
 
@@ -42,24 +52,35 @@ namespace HW4.Controllers
         }
 
         [HttpGet]
-        public IActionResult Register()
-        {
-            return View();
-        }
+        public ActionResult Register() => View();
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Register(RegisterModel model)
+        public async Task<IActionResult> Register(RegisterModel model)
         {
             if (!ModelState.IsValid)
                 return View(model);
 
-            _userService.Register(model);
+            if (await _repository.IsLoginExists(model.Login))
+            {
+                ModelState.AddModelError("", "This login is taken!");
+                return View(model);
+            }
 
-            return RedirectToAction("Login"); 
+            User user = new()
+            {
+                FirstName = model.FirstName,
+                LastName = model.LastName,
+                Login = model.Login
+            };
+            user = await _repository.CreateAndHashPassword(user, model);
+
+            await _repository.AddUserToDb(user);
+
+            return RedirectToAction("Index", "Home");
         }
 
-        public IActionResult Guest()
+        public async Task<IActionResult> Guest()
         {
             HttpContext.Session.Clear();
             return RedirectToAction("Index", "Home");

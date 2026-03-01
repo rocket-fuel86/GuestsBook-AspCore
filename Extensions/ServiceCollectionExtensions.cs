@@ -1,13 +1,13 @@
-﻿using HW4.Services;
+﻿using HW4.Repositories;
 
 namespace HW4.Extensions
 {
     public static class ServiceCollectionExtensions
     {
-        public static void AddApplicationServices(this IServiceCollection services)
+        public static void AddRepositories(this IServiceCollection services)
         {
-            services.AddScoped<IUserService, UserService>();
-            services.AddScoped<IMessageService, MessageService>();
+            services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IMessageRepository, MessageRepository>();
         }
     }
 }

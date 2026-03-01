@@ -17,7 +17,7 @@ namespace HW4
 
             builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connection));
 
-            builder.Services.AddApplicationServices();
+            builder.Services.AddRepositories();
 
             builder.Services.AddControllersWithViews();
 
